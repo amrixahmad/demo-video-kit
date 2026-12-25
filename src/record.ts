@@ -3,7 +3,7 @@ import { spawnSync } from 'child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import type { ResolvedConfig } from './config';
-import { RAW_RECORDING, scaleFilter } from './rawRecording';
+import { RAW_RECORDING, scaleFilter, VIDEO_COLOUR_ARGS } from './rawRecording';
 import type { TimelineEvent } from './types';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -240,6 +240,7 @@ export async function runRecord(
         'yuv420p',
         '-r',
         '30',
+        ...VIDEO_COLOUR_ARGS,
         join(outDir, 'final.mp4'),
       ],
       { encoding: 'utf8' }

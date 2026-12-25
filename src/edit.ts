@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
-import { findRawRecording, scaleFilter } from './rawRecording';
+import { findRawRecording, scaleFilter, VIDEO_COLOUR_ARGS } from './rawRecording';
 import type { ResolvedConfig } from './config';
 import { remapEventTime, round } from './layout';
 import { findNewestRecording } from './script';
@@ -67,6 +67,7 @@ export function runEdit(
       '18',
       '-pix_fmt',
       'yuv420p',
+      ...VIDEO_COLOUR_ARGS,
       output,
     ],
     { encoding: 'utf8' }

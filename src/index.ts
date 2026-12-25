@@ -26,6 +26,7 @@ export {
   LEGACY_RAW_RECORDING,
   RAW_RECORDING,
   scaleFilter,
+  VIDEO_COLOUR_ARGS,
 } from './rawRecording';
 export { runRecord } from './record';
 export { findNewestRecording, runScript } from './script';

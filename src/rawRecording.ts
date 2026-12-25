@@ -18,8 +18,18 @@ export function findRawRecording(folder: string): string {
 /**
  * The ffmpeg filter that brings a recording to the finished size. Only an enlarged legacy
  * recording is sharpened: on a full-size one, sharpening puts halos around text.
+ * Chromium's MP4 uses full-range colour, which some players and apps show wrongly, so the
+ * picture is converted to standard limited-range BT.709. Pass VIDEO_COLOUR_ARGS to ffmpeg too.
  */
 export function scaleFilter(rawFile: string, size: { width: number; height: number }): string {
-  const scale = `scale=${size.width}:${size.height}:flags=lanczos`;
+  const scale = `scale=${size.width}:${size.height}:flags=lanczos:out_range=tv:out_color_matrix=bt709`;
   return rawFile === LEGACY_RAW_RECORDING ? `${scale},unsharp=5:5:0.6` : scale;
 }
+
+/** ffmpeg output arguments that label the video with the colours scaleFilter converts to. */
+export const VIDEO_COLOUR_ARGS = [
+  '-color_range', 'tv',
+  '-colorspace', 'bt709',
+  '-color_primaries', 'bt709',
+  '-color_trc', 'bt709',
+];

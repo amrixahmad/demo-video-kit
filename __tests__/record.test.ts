@@ -41,7 +41,7 @@ describe('raw recordings', () => {
   it('sharpens only an enlarged WebM', () => {
     const size = { width: 1080, height: 1920 };
     expect(scaleFilter('raw.webm', size)).toContain('unsharp');
-    expect(scaleFilter('raw.mp4', size)).toBe('scale=1080:1920:flags=lanczos');
+    expect(scaleFilter('raw.mp4', size)).not.toContain('unsharp');
   });
 });
 
@@ -95,6 +95,12 @@ describe('runRecord', () => {
       expect(probe(join(folder, 'final.mp4'), 'stream=codec_name,width,height')).toBe(
         `h264,${videoWidth},${videoHeight}`
       );
+
+      // Standard colour, and the page's own blue
+      const final = join(folder, 'final.mp4');
+      expect(probe(final, 'stream=pix_fmt,color_range,color_space')).toBe('yuv420p,tv,bt709');
+      const [r, g, b] = colourAt(final, 0.8);
+      expect(Math.max(r, g, 255 - b)).toBeLessThan(8);
 
       const { events } = JSON.parse(readFileSync(join(folder, 'timeline.json'), 'utf8'));
       const sent = events.find((e: any) => e.type === 'sent').t;

@@ -323,9 +323,19 @@ function findRawRecording(folder) {
   return file;
 }
 function scaleFilter(rawFile, size) {
-  const scale = `scale=${size.width}:${size.height}:flags=lanczos`;
+  const scale = `scale=${size.width}:${size.height}:flags=lanczos:out_range=tv:out_color_matrix=bt709`;
   return rawFile === LEGACY_RAW_RECORDING ? `${scale},unsharp=5:5:0.6` : scale;
 }
+var VIDEO_COLOUR_ARGS = [
+  "-color_range",
+  "tv",
+  "-colorspace",
+  "bt709",
+  "-color_primaries",
+  "bt709",
+  "-color_trc",
+  "bt709"
+];
 
 // src/layout.ts
 var LEAD = 0.2;
@@ -571,6 +581,7 @@ function runEdit(config, folderArg, speed = DEFAULT_SPEED) {
       "18",
       "-pix_fmt",
       "yuv420p",
+      ...VIDEO_COLOUR_ARGS,
       output
     ],
     { encoding: "utf8" }
@@ -1034,6 +1045,7 @@ async function runProduce(config, folderArg) {
     "18",
     "-pix_fmt",
     "yuv420p",
+    ...VIDEO_COLOUR_ARGS,
     "-c:a",
     "aac",
     "-b:a",
@@ -1258,6 +1270,7 @@ async function runRecord(config, rawTarget, options = {}) {
         "yuv420p",
         "-r",
         "30",
+        ...VIDEO_COLOUR_ARGS,
         (0, import_path9.join)(outDir, "final.mp4")
       ],
       { encoding: "utf8" }

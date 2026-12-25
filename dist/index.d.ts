@@ -299,11 +299,15 @@ declare function findRawRecording(folder: string): string;
 /**
  * The ffmpeg filter that brings a recording to the finished size. Only an enlarged legacy
  * recording is sharpened: on a full-size one, sharpening puts halos around text.
+ * Chromium's MP4 uses full-range colour, which some players and apps show wrongly, so the
+ * picture is converted to standard limited-range BT.709. Pass VIDEO_COLOUR_ARGS to ffmpeg too.
  */
 declare function scaleFilter(rawFile: string, size: {
     width: number;
     height: number;
 }): string;
+/** ffmpeg output arguments that label the video with the colours scaleFilter converts to. */
+declare const VIDEO_COLOUR_ARGS: string[];
 
 interface RecordOptions {
     keep?: boolean;
@@ -341,4 +345,4 @@ declare const speak: (text: string, outPath: string, options: SpeakOptions) => P
     seconds: number;
 }>;
 
-export { type AppConfig, type AuthConfig, type DemoVideoConfig, type HeardWord, LEGACY_RAW_RECORDING, type Placed, RAW_RECORDING, type RecorderConfig, type ResolvedConfig, type ResolvedStyleConfig, type Script, type ScriptConfig, type ScriptLine, type Segment, type StyleConfig, type TimedWord, type Timeline, type TimelineEvent, type TimelineLayoutInput, type TimelineLayoutResult, type VoiceConfig, type Voiced, buildAss, chunkWords, clamp, defineConfig, extractPcm, findNewestRecording, findRawRecording, isNearWhite, layoutTimeline, loadConfig, normalise, placeSegment, remapEventTime, resolveGeminiApiKey, round, runDoctor, runEdit, runLogin, runProduce, runRecord, runScript, scaleFilter, similarity, speak, timeWords, transcribe, ttsPrompt, wavHeader };
+export { type AppConfig, type AuthConfig, type DemoVideoConfig, type HeardWord, LEGACY_RAW_RECORDING, type Placed, RAW_RECORDING, type RecorderConfig, type ResolvedConfig, type ResolvedStyleConfig, type Script, type ScriptConfig, type ScriptLine, type Segment, type StyleConfig, type TimedWord, type Timeline, type TimelineEvent, type TimelineLayoutInput, type TimelineLayoutResult, VIDEO_COLOUR_ARGS, type VoiceConfig, type Voiced, buildAss, chunkWords, clamp, defineConfig, extractPcm, findNewestRecording, findRawRecording, isNearWhite, layoutTimeline, loadConfig, normalise, placeSegment, remapEventTime, resolveGeminiApiKey, round, runDoctor, runEdit, runLogin, runProduce, runRecord, runScript, scaleFilter, similarity, speak, timeWords, transcribe, ttsPrompt, wavHeader };

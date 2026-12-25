@@ -10,7 +10,7 @@ import {
 } from 'fs';
 import { join, resolve } from 'path';
 import { buildAss } from './ass';
-import { findRawRecording, scaleFilter } from './rawRecording';
+import { findRawRecording, scaleFilter, VIDEO_COLOUR_ARGS } from './rawRecording';
 import type { ResolvedConfig } from './config';
 import {
   layoutTimeline,
@@ -253,6 +253,7 @@ export async function runProduce(
       '18',
       '-pix_fmt',
       'yuv420p',
+      ...VIDEO_COLOUR_ARGS,
       '-c:a',
       'aac',
       '-b:a',
