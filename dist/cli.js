@@ -336,6 +336,10 @@ var VIDEO_COLOUR_ARGS = [
   "-color_trc",
   "bt709"
 ];
+function cutFilter(start, end) {
+  const steady = "fps=30:start_time=0";
+  return end === void 0 ? `${steady},trim=start=${start}` : `${steady},tpad=stop=-1:stop_mode=clone,trim=start=${start}:end=${end}`;
+}
 
 // src/layout.ts
 var LEAD = 0.2;
@@ -557,9 +561,9 @@ function runEdit(config, folderArg, speed = DEFAULT_SPEED) {
   const start = eventTime(timeline.events, "sent");
   const end = eventTime(timeline.events, "answer_done");
   const filter = [
-    `[0:v]trim=start=0:end=${start},setpts=PTS-STARTPTS[intro]`,
-    `[0:v]trim=start=${start}:end=${end},setpts=(PTS-STARTPTS)/${speed}[work]`,
-    `[0:v]trim=start=${end},setpts=PTS-STARTPTS[answer]`,
+    `[0:v]${cutFilter(0, start)},setpts=PTS-STARTPTS[intro]`,
+    `[0:v]${cutFilter(start, end)},setpts=(PTS-STARTPTS)/${speed}[work]`,
+    `[0:v]${cutFilter(end)},setpts=PTS-STARTPTS[answer]`,
     `[intro][work][answer]concat=n=3:v=1:a=0,fps=30,${scaleFilter(rawFile, { width: config.style.videoWidth, height: config.style.videoHeight })}[out]`
   ].join(";");
   const output = (0, import_path6.join)(folder, "edited.mp4");
@@ -1012,10 +1016,10 @@ async function runProduce(config, folderArg) {
   const assContent = buildAss(layout.placed, script.onScreen, layout.introOut, config.style);
   (0, import_fs9.writeFileSync)((0, import_path8.join)(folder, "captions.ass"), assContent);
   const videoFilter = [
-    `[0:v]trim=start=0:end=${sent},setpts=PTS-STARTPTS,fps=30,setsar=1,tpad=stop_mode=clone:stop_duration=${round(layout.introHold)}[intro]`,
-    `[0:v]trim=start=${sent}:end=${answerDone},setpts=(PTS-STARTPTS)/${round(layout.workSpeed)},fps=30,setsar=1[work]`,
+    `[0:v]${cutFilter(0, sent)},setpts=PTS-STARTPTS,fps=30,setsar=1,tpad=stop_mode=clone:stop_duration=${round(layout.introHold)}[intro]`,
+    `[0:v]${cutFilter(sent, answerDone)},setpts=(PTS-STARTPTS)/${round(layout.workSpeed)},fps=30,setsar=1[work]`,
     [
-      `[0:v]trim=start=${answerDone}:end=${end},setpts=(PTS-STARTPTS)/${round(layout.answerSpeed)},fps=30,setsar=1,`,
+      `[0:v]${cutFilter(answerDone, end)},setpts=(PTS-STARTPTS)/${round(layout.answerSpeed)},fps=30,setsar=1,`,
       `tpad=stop_mode=clone:stop_duration=${round(layout.answerHold)}[answer]`
     ].join(""),
     [

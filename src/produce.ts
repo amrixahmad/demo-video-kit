@@ -10,7 +10,7 @@ import {
 } from 'fs';
 import { join, resolve } from 'path';
 import { buildAss } from './ass';
-import { findRawRecording, scaleFilter, VIDEO_COLOUR_ARGS } from './rawRecording';
+import { cutFilter, findRawRecording, scaleFilter, VIDEO_COLOUR_ARGS } from './rawRecording';
 import type { ResolvedConfig } from './config';
 import {
   layoutTimeline,
@@ -211,10 +211,10 @@ export async function runProduce(
   writeFileSync(join(folder, 'captions.ass'), assContent);
 
   const videoFilter = [
-    `[0:v]trim=start=0:end=${sent},setpts=PTS-STARTPTS,fps=30,setsar=1,tpad=stop_mode=clone:stop_duration=${round(layout.introHold)}[intro]`,
-    `[0:v]trim=start=${sent}:end=${answerDone},setpts=(PTS-STARTPTS)/${round(layout.workSpeed)},fps=30,setsar=1[work]`,
+    `[0:v]${cutFilter(0, sent)},setpts=PTS-STARTPTS,fps=30,setsar=1,tpad=stop_mode=clone:stop_duration=${round(layout.introHold)}[intro]`,
+    `[0:v]${cutFilter(sent, answerDone)},setpts=(PTS-STARTPTS)/${round(layout.workSpeed)},fps=30,setsar=1[work]`,
     [
-      `[0:v]trim=start=${answerDone}:end=${end},setpts=(PTS-STARTPTS)/${round(layout.answerSpeed)},fps=30,setsar=1,`,
+      `[0:v]${cutFilter(answerDone, end)},setpts=(PTS-STARTPTS)/${round(layout.answerSpeed)},fps=30,setsar=1,`,
       `tpad=stop_mode=clone:stop_duration=${round(layout.answerHold)}[answer]`,
     ].join(''),
     [

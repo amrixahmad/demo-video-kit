@@ -33,3 +33,16 @@ export const VIDEO_COLOUR_ARGS = [
   '-color_primaries', 'bt709',
   '-color_trc', 'bt709',
 ];
+
+/**
+ * The start of an ffmpeg chain that cuts `start` to `end` seconds out of a recording. Chromium's
+ * MP4 has a frame only when the page changed, and `trim` alone starts at the first frame inside
+ * the window: a cut in a still moment would skip ahead to the next change. Steady frames come
+ * first, and the last one is held so a window at the very end keeps its length.
+ */
+export function cutFilter(start: number, end?: number): string {
+  const steady = 'fps=30:start_time=0';
+  return end === undefined
+    ? `${steady},trim=start=${start}`
+    : `${steady},tpad=stop=-1:stop_mode=clone,trim=start=${start}:end=${end}`;
+}

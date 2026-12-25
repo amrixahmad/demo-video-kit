@@ -22,6 +22,7 @@ export {
 export { runLogin } from './login';
 export { runProduce, transcribe } from './produce';
 export {
+  cutFilter,
   findRawRecording,
   LEGACY_RAW_RECORDING,
   RAW_RECORDING,

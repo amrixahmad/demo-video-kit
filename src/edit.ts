@@ -1,7 +1,7 @@
 import { spawnSync } from 'child_process';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
-import { findRawRecording, scaleFilter, VIDEO_COLOUR_ARGS } from './rawRecording';
+import { cutFilter, findRawRecording, scaleFilter, VIDEO_COLOUR_ARGS } from './rawRecording';
 import type { ResolvedConfig } from './config';
 import { remapEventTime, round } from './layout';
 import { findNewestRecording } from './script';
@@ -42,9 +42,9 @@ export function runEdit(
   const end = eventTime(timeline.events, 'answer_done');
 
   const filter = [
-    `[0:v]trim=start=0:end=${start},setpts=PTS-STARTPTS[intro]`,
-    `[0:v]trim=start=${start}:end=${end},setpts=(PTS-STARTPTS)/${speed}[work]`,
-    `[0:v]trim=start=${end},setpts=PTS-STARTPTS[answer]`,
+    `[0:v]${cutFilter(0, start)},setpts=PTS-STARTPTS[intro]`,
+    `[0:v]${cutFilter(start, end)},setpts=(PTS-STARTPTS)/${speed}[work]`,
+    `[0:v]${cutFilter(end)},setpts=PTS-STARTPTS[answer]`,
     `[intro][work][answer]concat=n=3:v=1:a=0,fps=30,${scaleFilter(rawFile, { width: config.style.videoWidth, height: config.style.videoHeight })}[out]`,
   ].join(';');
 

@@ -308,6 +308,13 @@ declare function scaleFilter(rawFile: string, size: {
 }): string;
 /** ffmpeg output arguments that label the video with the colours scaleFilter converts to. */
 declare const VIDEO_COLOUR_ARGS: string[];
+/**
+ * The start of an ffmpeg chain that cuts `start` to `end` seconds out of a recording. Chromium's
+ * MP4 has a frame only when the page changed, and `trim` alone starts at the first frame inside
+ * the window: a cut in a still moment would skip ahead to the next change. Steady frames come
+ * first, and the last one is held so a window at the very end keeps its length.
+ */
+declare function cutFilter(start: number, end?: number): string;
 
 interface RecordOptions {
     keep?: boolean;
@@ -345,4 +352,4 @@ declare const speak: (text: string, outPath: string, options: SpeakOptions) => P
     seconds: number;
 }>;
 
-export { type AppConfig, type AuthConfig, type DemoVideoConfig, type HeardWord, LEGACY_RAW_RECORDING, type Placed, RAW_RECORDING, type RecorderConfig, type ResolvedConfig, type ResolvedStyleConfig, type Script, type ScriptConfig, type ScriptLine, type Segment, type StyleConfig, type TimedWord, type Timeline, type TimelineEvent, type TimelineLayoutInput, type TimelineLayoutResult, VIDEO_COLOUR_ARGS, type VoiceConfig, type Voiced, buildAss, chunkWords, clamp, defineConfig, extractPcm, findNewestRecording, findRawRecording, isNearWhite, layoutTimeline, loadConfig, normalise, placeSegment, remapEventTime, resolveGeminiApiKey, round, runDoctor, runEdit, runLogin, runProduce, runRecord, runScript, scaleFilter, similarity, speak, timeWords, transcribe, ttsPrompt, wavHeader };
+export { type AppConfig, type AuthConfig, type DemoVideoConfig, type HeardWord, LEGACY_RAW_RECORDING, type Placed, RAW_RECORDING, type RecorderConfig, type ResolvedConfig, type ResolvedStyleConfig, type Script, type ScriptConfig, type ScriptLine, type Segment, type StyleConfig, type TimedWord, type Timeline, type TimelineEvent, type TimelineLayoutInput, type TimelineLayoutResult, VIDEO_COLOUR_ARGS, type VoiceConfig, type Voiced, buildAss, chunkWords, clamp, cutFilter, defineConfig, extractPcm, findNewestRecording, findRawRecording, isNearWhite, layoutTimeline, loadConfig, normalise, placeSegment, remapEventTime, resolveGeminiApiKey, round, runDoctor, runEdit, runLogin, runProduce, runRecord, runScript, scaleFilter, similarity, speak, timeWords, transcribe, ttsPrompt, wavHeader };

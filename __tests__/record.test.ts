@@ -5,7 +5,7 @@ import type { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import type { ResolvedConfig } from '../src/config';
-import { findRawRecording, scaleFilter } from '../src/rawRecording';
+import { cutFilter, findRawRecording, scaleFilter } from '../src/rawRecording';
 import { runRecord } from '../src/record';
 
 const probe = (file: string, entries: string): string =>
@@ -18,8 +18,8 @@ const probe = (file: string, entries: string): string =>
 /** The average RGB of the recording's frame at `time`. */
 const colourAt = (file: string, time: number): number[] => [
   ...spawnSync('ffmpeg', [
-    '-v', 'error', '-ss', time.toFixed(2), '-i', file, '-frames:v', '1',
-    '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
+    '-v', 'error', '-i', file, '-frames:v', '1',
+    '-vf', `${cutFilter(time, time + 1)},scale=1:1`, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
   ]).stdout,
 ];
 
@@ -43,6 +43,33 @@ describe('raw recordings', () => {
     expect(scaleFilter('raw.webm', size)).toContain('unsharp');
     expect(scaleFilter('raw.mp4', size)).not.toContain('unsharp');
   });
+});
+
+describe('cutFilter', () => {
+  it('cuts still moments where asked, not at the next change, and keeps the length', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kit-cut-'));
+    try {
+      // Frames only at 0 s (blue) and 3 s (red), as Chromium writes a still page
+      const raw = join(dir, 'raw.mp4');
+      const made = spawnSync('ffmpeg', [
+        '-v', 'error', '-f', 'lavfi', '-i', 'color=blue:s=64x64:r=1:d=1',
+        '-f', 'lavfi', '-i', 'color=red:s=64x64:r=1:d=1',
+        '-filter_complex', "concat=n=2,setpts='N*3/TB'", '-fps_mode', 'vfr', raw,
+      ], { encoding: 'utf8' });
+      expect(made.stderr).toBe('');
+      expect(probe(raw, 'packet=pts_time').match(/[\d.]+/g)?.map(Number)).toEqual([0, 3]);
+
+      const cut = join(dir, 'cut.mp4');
+      spawnSync('ffmpeg', ['-v', 'error', '-i', raw, '-vf', `${cutFilter(1, 6)},setpts=PTS-STARTPTS`, cut]);
+      expect(Number(probe(cut, 'stream=duration'))).toBeCloseTo(5, 1);
+      const [r1, , b1] = colourAt(cut, 1.5);
+      const [r2, , b2] = colourAt(cut, 2.5);
+      expect(b1).toBeGreaterThan(r1);
+      expect(r2).toBeGreaterThan(b2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 30000);
 });
 
 describe('runRecord', () => {
