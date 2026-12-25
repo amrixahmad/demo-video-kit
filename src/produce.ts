@@ -10,6 +10,7 @@ import {
 } from 'fs';
 import { join, resolve } from 'path';
 import { buildAss } from './ass';
+import { findRawRecording, scaleFilter } from './rawRecording';
 import type { ResolvedConfig } from './config';
 import {
   layoutTimeline,
@@ -183,10 +184,7 @@ export async function runProduce(
     throw new Error(`No timeline.json found in ${folder}.`);
   }
 
-  const rawWebmPath = join(folder, 'raw.webm');
-  if (!existsSync(rawWebmPath)) {
-    throw new Error(`No raw.webm found in ${folder}.`);
-  }
+  const rawFile = findRawRecording(folder);
 
   const script: Script = JSON.parse(readFileSync(scriptPath, 'utf8'));
   const timeline = JSON.parse(readFileSync(timelinePath, 'utf8'));
@@ -221,7 +219,7 @@ export async function runProduce(
     ].join(''),
     [
       '[intro][work][answer]concat=n=3:v=1:a=0,',
-      `scale=${config.style.videoWidth}:${config.style.videoHeight}:flags=lanczos,unsharp=5:5:0.6,ass=captions.ass[v]`,
+      `${scaleFilter(rawFile, { width: config.style.videoWidth, height: config.style.videoHeight })},ass=captions.ass[v]`,
     ].join(''),
   ];
 
@@ -236,7 +234,7 @@ export async function runProduce(
   );
 
   // Lesson #8: ffmpeg's ass filter runs with recording folder as working directory so path needs no escaping on Windows.
-  const args = ['-v', 'error', '-y', '-i', 'raw.webm']
+  const args = ['-v', 'error', '-y', '-i', rawFile]
     .concat(...layout.placed.map((line) => ['-i', line.file]))
     .concat([
       '-filter_complex',

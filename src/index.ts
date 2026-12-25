@@ -21,6 +21,12 @@ export {
 } from './layout';
 export { runLogin } from './login';
 export { runProduce, transcribe } from './produce';
+export {
+  findRawRecording,
+  LEGACY_RAW_RECORDING,
+  RAW_RECORDING,
+  scaleFilter,
+} from './rawRecording';
 export { runRecord } from './record';
 export { findNewestRecording, runScript } from './script';
 export { extractPcm, speak, ttsPrompt, wavHeader } from './tts';

@@ -1,6 +1,6 @@
 {
   "name": "demo-video-kit",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Extract app demos into finished vertical videos with voiceover, speed-fit and captions",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -19,7 +19,7 @@
     "lint": "eslint src --ext .ts"
   },
   "dependencies": {
-    "@playwright/test": "^1.40.0",
+    "@playwright/test": "^1.66.0",
     "ai": "^7.0.154",
     "dotenv": "^16.0.0",
     "jiti": "^1.21.0",

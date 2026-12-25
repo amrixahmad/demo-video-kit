@@ -1,6 +1,7 @@
 import { spawnSync } from 'child_process';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
+import { findRawRecording, scaleFilter } from './rawRecording';
 import type { ResolvedConfig } from './config';
 import { remapEventTime, round } from './layout';
 import { findNewestRecording } from './script';
@@ -29,10 +30,8 @@ export function runEdit(
     throw new Error(`No timeline.json found in ${folder}.`);
   }
 
-  const rawPath = join(folder, 'raw.webm');
-  if (!existsSync(rawPath)) {
-    throw new Error(`No raw.webm found in ${folder}.`);
-  }
+  const rawFile = findRawRecording(folder);
+  const rawPath = join(folder, rawFile);
 
   const timeline: Timeline = JSON.parse(readFileSync(timelinePath, 'utf8'));
   if (timeline.failure) {
@@ -46,7 +45,7 @@ export function runEdit(
     `[0:v]trim=start=0:end=${start},setpts=PTS-STARTPTS[intro]`,
     `[0:v]trim=start=${start}:end=${end},setpts=(PTS-STARTPTS)/${speed}[work]`,
     `[0:v]trim=start=${end},setpts=PTS-STARTPTS[answer]`,
-    `[intro][work][answer]concat=n=3:v=1:a=0,fps=30,scale=${config.style.videoWidth}:${config.style.videoHeight}:flags=lanczos,unsharp=5:5:0.6[out]`,
+    `[intro][work][answer]concat=n=3:v=1:a=0,fps=30,${scaleFilter(rawFile, { width: config.style.videoWidth, height: config.style.videoHeight })}[out]`,
   ].join(';');
 
   const output = join(folder, 'edited.mp4');

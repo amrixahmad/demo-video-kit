@@ -290,6 +290,21 @@ declare const transcribe: (files: string[], pythonScript?: string) => Map<string
 }> | null;
 declare function runProduce(config: ResolvedConfig, folderArg?: string): Promise<string>;
 
+/** The recorder's current output: AV1 in MP4, already at the finished video's size. */
+declare const RAW_RECORDING = "raw.mp4";
+/** Takes recorded before 0.2.0: viewport-sized WebM, which has to be enlarged. */
+declare const LEGACY_RAW_RECORDING = "raw.webm";
+/** The file name of the raw recording in a take's folder. Throws when there is none. */
+declare function findRawRecording(folder: string): string;
+/**
+ * The ffmpeg filter that brings a recording to the finished size. Only an enlarged legacy
+ * recording is sharpened: on a full-size one, sharpening puts halos around text.
+ */
+declare function scaleFilter(rawFile: string, size: {
+    width: number;
+    height: number;
+}): string;
+
 interface RecordOptions {
     keep?: boolean;
     headed?: boolean;
@@ -326,4 +341,4 @@ declare const speak: (text: string, outPath: string, options: SpeakOptions) => P
     seconds: number;
 }>;
 
-export { type AppConfig, type AuthConfig, type DemoVideoConfig, type HeardWord, type Placed, type RecorderConfig, type ResolvedConfig, type ResolvedStyleConfig, type Script, type ScriptConfig, type ScriptLine, type Segment, type StyleConfig, type TimedWord, type Timeline, type TimelineEvent, type TimelineLayoutInput, type TimelineLayoutResult, type VoiceConfig, type Voiced, buildAss, chunkWords, clamp, defineConfig, extractPcm, findNewestRecording, isNearWhite, layoutTimeline, loadConfig, normalise, placeSegment, remapEventTime, resolveGeminiApiKey, round, runDoctor, runEdit, runLogin, runProduce, runRecord, runScript, similarity, speak, timeWords, transcribe, ttsPrompt, wavHeader };
+export { type AppConfig, type AuthConfig, type DemoVideoConfig, type HeardWord, LEGACY_RAW_RECORDING, type Placed, RAW_RECORDING, type RecorderConfig, type ResolvedConfig, type ResolvedStyleConfig, type Script, type ScriptConfig, type ScriptLine, type Segment, type StyleConfig, type TimedWord, type Timeline, type TimelineEvent, type TimelineLayoutInput, type TimelineLayoutResult, type VoiceConfig, type Voiced, buildAss, chunkWords, clamp, defineConfig, extractPcm, findNewestRecording, findRawRecording, isNearWhite, layoutTimeline, loadConfig, normalise, placeSegment, remapEventTime, resolveGeminiApiKey, round, runDoctor, runEdit, runLogin, runProduce, runRecord, runScript, scaleFilter, similarity, speak, timeWords, transcribe, ttsPrompt, wavHeader };
