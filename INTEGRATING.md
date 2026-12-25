@@ -59,7 +59,7 @@ The CLI operates in sequential steps, saving state to `.demo-video/out/<slug>-<t
 │ demo-video      │  ──>  │ demo-video      │  ──>  │ demo-video      │
 │ record <target> │       │ script [folder] │       │ produce [folder]│
 └─────────────────┘       └─────────────────┘       └─────────────────┘
-  raw.webm                  script.json               video.mp4
+  raw.mp4                   script.json               video.mp4
   timeline.json                                       caption.txt
   answer.txt                                          voice/
   final.mp4
@@ -69,7 +69,7 @@ The CLI operates in sequential steps, saving state to `.demo-video/out/<slug>-<t
 |---|---|---|---|
 | `doctor` | `demo-video doctor` | none | Validates ffmpeg, Python `faster-whisper`, Playwright Chromium, Gemini API key, dev server availability, and auth session. |
 | `login` | `demo-video login` | none | Opens a visible browser, navigates to `auth.loginPath`, waits for sign-in, and saves browser state to `.demo-video/.auth/state.json`. |
-| `record` | `demo-video record <target>` | `--keep`, `--headed` | Runs off-camera setup, records 9:16 viewport interaction, scrolls answer, upscales to 1080x1920, and saves `raw.webm`, `timeline.json`, and `answer.txt`. `--keep` skips cleanup. |
+| `record` | `demo-video record <target>` | `--keep`, `--headed` | Runs off-camera setup, records 9:16 viewport interaction, scrolls answer, and saves `raw.mp4` (1080x1920), `timeline.json`, and `answer.txt`. `--keep` skips cleanup. |
 | `script` | `demo-video script [folder]` | none | Reads `answer.txt`, sends it to the app's AI model via the template prompt & schema, and writes `script.json`. Uses newest recording if folder is omitted. |
 | `produce` | `demo-video produce [folder]` | none | Voices lines via Gemini TTS, transcribes & checks clips with Whisper, fits working stretch to voice length, burns in captions & hook sticker, and renders `video.mp4`. |
 | `edit` | `demo-video edit [folder]` | `--speed <n>` | Speeds up the working stretch without voiceover or captions (default speed: 6x). |
@@ -100,8 +100,8 @@ voiceover ends)      clip duration, up to 12x)       voice needs extra time)    
 ## 5. Viewport & Resolution Contract
 
 - **Recording Viewport**: 540x960 (9:16 aspect ratio).
-- **Output Video**: 1080x1920 (upscaled via ffmpeg Lanczos filter).
-- Playwright's `recordVideo` pads videos larger than the viewport with black borders instead of scaling. The kit records at viewport size (540x960) and scales cleanly with ffmpeg afterwards.
+- **Output Video**: 1080x1920, recorded at that size. Chromium runs at `videoWidth / viewportWidth` device pixels per CSS pixel (2 here), so the page keeps its 540px layout and text stays sharp.
+- Needs Playwright 1.66 or newer, whose Chromium writes the MP4 itself.
 - **Tip**: Ensure your application UI is responsive and renders cleanly at 540px width.
 
 ---

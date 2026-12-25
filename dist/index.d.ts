@@ -290,6 +290,32 @@ declare const transcribe: (files: string[], pythonScript?: string) => Map<string
 }> | null;
 declare function runProduce(config: ResolvedConfig, folderArg?: string): Promise<string>;
 
+/** The recorder's current output: AV1 in MP4, already at the finished video's size. */
+declare const RAW_RECORDING = "raw.mp4";
+/** Takes recorded before 0.2.0: viewport-sized WebM, which has to be enlarged. */
+declare const LEGACY_RAW_RECORDING = "raw.webm";
+/** The file name of the raw recording in a take's folder. Throws when there is none. */
+declare function findRawRecording(folder: string): string;
+/**
+ * The ffmpeg filter that brings a recording to the finished size. Only an enlarged legacy
+ * recording is sharpened: on a full-size one, sharpening puts halos around text.
+ * Chromium's MP4 uses full-range colour, which some players and apps show wrongly, so the
+ * picture is converted to standard limited-range BT.709. Pass VIDEO_COLOUR_ARGS to ffmpeg too.
+ */
+declare function scaleFilter(rawFile: string, size: {
+    width: number;
+    height: number;
+}): string;
+/** ffmpeg output arguments that label the video with the colours scaleFilter converts to. */
+declare const VIDEO_COLOUR_ARGS: string[];
+/**
+ * The start of an ffmpeg chain that cuts `start` to `end` seconds out of a recording. Chromium's
+ * MP4 has a frame only when the page changed, and `trim` alone starts at the first frame inside
+ * the window: a cut in a still moment would skip ahead to the next change. Steady frames come
+ * first, and the last one is held so a window at the very end keeps its length.
+ */
+declare function cutFilter(start: number, end?: number): string;
+
 interface RecordOptions {
     keep?: boolean;
     headed?: boolean;
@@ -326,4 +352,4 @@ declare const speak: (text: string, outPath: string, options: SpeakOptions) => P
     seconds: number;
 }>;
 
-export { type AppConfig, type AuthConfig, type DemoVideoConfig, type HeardWord, type Placed, type RecorderConfig, type ResolvedConfig, type ResolvedStyleConfig, type Script, type ScriptConfig, type ScriptLine, type Segment, type StyleConfig, type TimedWord, type Timeline, type TimelineEvent, type TimelineLayoutInput, type TimelineLayoutResult, type VoiceConfig, type Voiced, buildAss, chunkWords, clamp, defineConfig, extractPcm, findNewestRecording, isNearWhite, layoutTimeline, loadConfig, normalise, placeSegment, remapEventTime, resolveGeminiApiKey, round, runDoctor, runEdit, runLogin, runProduce, runRecord, runScript, similarity, speak, timeWords, transcribe, ttsPrompt, wavHeader };
+export { type AppConfig, type AuthConfig, type DemoVideoConfig, type HeardWord, LEGACY_RAW_RECORDING, type Placed, RAW_RECORDING, type RecorderConfig, type ResolvedConfig, type ResolvedStyleConfig, type Script, type ScriptConfig, type ScriptLine, type Segment, type StyleConfig, type TimedWord, type Timeline, type TimelineEvent, type TimelineLayoutInput, type TimelineLayoutResult, VIDEO_COLOUR_ARGS, type VoiceConfig, type Voiced, buildAss, chunkWords, clamp, cutFilter, defineConfig, extractPcm, findNewestRecording, findRawRecording, isNearWhite, layoutTimeline, loadConfig, normalise, placeSegment, remapEventTime, resolveGeminiApiKey, round, runDoctor, runEdit, runLogin, runProduce, runRecord, runScript, scaleFilter, similarity, speak, timeWords, transcribe, ttsPrompt, wavHeader };

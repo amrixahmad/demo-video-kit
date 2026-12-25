@@ -61,7 +61,7 @@ The kit ships compiled JavaScript in `dist/` and runs a `prepare` build on insta
 |---|---|---|
 | `doctor` | `demo-video doctor` | Validates ffmpeg (libass), Python (faster-whisper), Playwright Chromium, Gemini API key, app availability, and auth session. Explains how to fix any issues. |
 | `login` | `demo-video login` | Opens a visible browser window, navigates to the login page, waits for sign-in, and saves browser storage state to `.auth/state.json`. |
-| `record` | `demo-video record <target> [--keep] [--headed]` | Sets up the target off-camera, launches 9:16 viewport recording, executes `recorder.run`, scrolls the result, scales to 1080x1920 with ffmpeg, and writes `raw.webm`, `timeline.json`, and `answer.txt`. |
+| `record` | `demo-video record <target> [--keep] [--headed]` | Sets up the target off-camera, launches 9:16 viewport recording, executes `recorder.run`, scrolls the result, and writes `raw.mp4` (already 1080x1920), an H.264 copy `final.mp4`, `timeline.json`, and `answer.txt`. |
 | `script` | `demo-video script [folder]` | Reads `answer.txt`, queries the app's AI model using the template schema & prompt, and writes `script.json`. |
 | `produce` | `demo-video produce [folder]` | Voices each line with Gemini TTS, checks audio fidelity with Whisper, fits working stretch to voice length, burns in sticker & captions, and renders `video.mp4`. |
 | `edit` | `demo-video edit [folder] [--speed 6]` | Standalone speed-up of the working stretch without voiceover or captions, writing `edited.mp4`. |
@@ -74,8 +74,8 @@ A recording folder (default `.demo-video/out/<slug>-<timestamp>/`) contains:
 
 | File | Produced by | Description |
 |---|---|---|
-| `raw.webm` | `record` | Raw screen recording captured at viewport size (540x960). |
-| `final.mp4` | `record` | Clean upscaled video (1080x1920) before audio and captions. |
+| `raw.mp4` | `record` | Raw screen recording (AV1), captured at the finished size (1080x1920) while the page keeps its 540x960 layout. Takes from before 0.2.0 have a viewport-sized `raw.webm`, which `produce` and `edit` still accept. |
+| `final.mp4` | `record` | H.264 copy of the recording (1080x1920) before audio and captions. |
 | `timeline.json` | `record` | Timestamps of lifecycle events (`page_ready`, `sent`, `step_done`, `answer_done`, `end`). |
 | `answer.txt` | `record` | Text output captured from the tool/agent run. |
 | `script.json` | `script` | JSON containing `site`, `onScreen`, `lines` (`id`, `segment`, `text`), `postCaption`, `hashtags`, and custom slot data. |
@@ -94,7 +94,7 @@ Each of these represents a hard-won fix from production debugging:
 1. **WAV Unpacking**: Gemini TTS returns complete RIFF WAVE containers. Treating them as raw PCM introduced static bursts at clip joins. The kit unpacks RIFF containers and skips non-audio chunks (e.g. `LIST`).
 2. **TTS Prompt Engineering**: Placing style notes directly before the spoken line caused the model to read instructions aloud. Gemini TTS rejects system instructions, so the prompt uses labeled `### DIRECTOR'S NOTES` and `### TRANSCRIPT` sections.
 3. **Speech Verification with Whisper**: Gemini TTS occasionally repeats words, drops words, or ad-libs commands. Each clip is transcribed with `faster-whisper` and compared to the script using Levenshtein distance on normalised text. Clips failing three attempts halt the build.
-4. **Playwright Scaling**: Playwright's `recordVideo` pads videos larger than the viewport with black borders instead of scaling. The kit records at viewport resolution (540x960) and scales cleanly to 1080x1920 via ffmpeg Lanczos.
+4. **Full-size recording**: Playwright records at the viewport's CSS size, and a context's `deviceScaleFactor` doesn't change that. The kit also launches Chromium with `--force-device-scale-factor`, so the recorder gets the page's real pixels: 1080x1920 for a 540x960 layout, with nothing to enlarge.
 5. **Evaluate Transpilation**: Helper methods like `_optionalChain` injected by transpilers do not exist in the browser context. Compiling to modern targets (ES2022) ensures native browser support without polyfill crashes.
 6. **Env Precedence**: Stale shell environment variables broke production builds. The kit enforces that `.env` overrides shell variables for `GEMINI_API_KEY`.
 7. **libass Highlight Boxes**: `BorderStyle 3` in ASS draws an opaque background box behind text. Changing `\3c` mid-line recolors the box behind the spoken word, creating the word-by-word karaoke highlight.

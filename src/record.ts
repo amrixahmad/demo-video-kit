@@ -1,8 +1,9 @@
 import { chromium } from '@playwright/test';
 import { spawnSync } from 'child_process';
-import { existsSync, mkdirSync, renameSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import type { ResolvedConfig } from './config';
+import { RAW_RECORDING, scaleFilter, VIDEO_COLOUR_ARGS } from './rawRecording';
 import type { TimelineEvent } from './types';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -63,7 +64,13 @@ export async function runRecord(
     height: config.style.videoHeight,
   };
 
-  const browser = await chromium.launch({ headless: !options.headed });
+  // The recorder captures the page's real pixels only when Chromium itself runs at that scale:
+  // a context's deviceScaleFactor alone still records at the viewport's CSS size.
+  const captureScale = videoSize.width / viewport.width;
+  const browser = await chromium.launch({
+    headless: !options.headed,
+    args: [`--force-device-scale-factor=${captureScale}`],
+  });
 
   // Off-camera setup context
   const setupContext = await browser.newContext({
@@ -87,14 +94,12 @@ export async function runRecord(
     await config.auth.refresh(setupContext);
   }
 
-  // Lesson #4: Playwright's recordVideo pads a size larger than viewport instead of scaling.
-  // Record at the viewport size and scale with ffmpeg afterwards.
   const recordContext = await browser.newContext({
     baseURL: config.app.baseUrl,
     storageState: await setupContext.storageState(),
     viewport,
     colorScheme: 'light',
-    recordVideo: { dir: outDir, size: viewport },
+    deviceScaleFactor: captureScale,
   });
 
   const hideCss = [DEFAULT_HIDE_DEV_CSS, config.app.hideDevCss || ''].join('\n');
@@ -109,7 +114,7 @@ export async function runRecord(
   }, hideCss);
 
   const events: TimelineEvent[] = [];
-  const startedAt = Date.now();
+  let startedAt = Date.now();
   const mark = (type: string, detail?: string | number) => {
     const t = Math.round(((Date.now() - startedAt) / 1000) * 100) / 100;
     events.push({ t, type, detail });
@@ -123,6 +128,10 @@ export async function runRecord(
   const progress = { steps: 0, watching: false };
 
   const page = await recordContext.newPage();
+  const rawPath = join(outDir, RAW_RECORDING);
+  // Chromium encodes the MP4 itself, so no ffmpeg runs beside the browser during the take.
+  await page.screencast.start({ path: rawPath, size: videoSize });
+  startedAt = Date.now();
 
   try {
     console.log(`Navigating to ${targetUrl}...`);
@@ -205,14 +214,14 @@ export async function runRecord(
     progress.watching = false;
   }
 
-  const video = page.video();
+  // Stopping finishes the file. It fails when the page crashed; the take is lost then anyway.
+  await page.screencast.stop().catch((err: any) => {
+    failure = failure || `The recording could not be saved: ${err.message}`;
+  });
   await recordContext.close();
 
-  if (video) {
-    const rawPath = join(outDir, 'raw.webm');
-    renameSync(await video.path(), rawPath);
-
-    // Upscale to final.mp4
+  if (existsSync(rawPath)) {
+    // H.264 copy: AV1 doesn't play everywhere
     const scaled = spawnSync(
       'ffmpeg',
       [
@@ -222,7 +231,7 @@ export async function runRecord(
         '-i',
         rawPath,
         '-vf',
-        `scale=${videoSize.width}:${videoSize.height}:flags=lanczos,unsharp=5:5:0.6`,
+        scaleFilter(RAW_RECORDING, videoSize),
         '-c:v',
         'libx264',
         '-crf',
@@ -231,6 +240,7 @@ export async function runRecord(
         'yuv420p',
         '-r',
         '30',
+        ...VIDEO_COLOUR_ARGS,
         join(outDir, 'final.mp4'),
       ],
       { encoding: 'utf8' }
